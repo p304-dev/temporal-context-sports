@@ -1,0 +1,6 @@
+numpy
+matplotlib
+pytest
+SoccerNet==0.2.0
+# Unpinned: Colab ships its own torch build.
+torch
