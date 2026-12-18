@@ -9,7 +9,7 @@ Study what temporal context buys in sports video. One repo, two parts:
   to its recovered skeleton.
 Ships: two figures, the viewer demo, a one-page write-up, a 2-min video.
 
-Part A spec: SPEC.md (requirements R1-R26 plus R19a, edge cases E1-E11).
+Part A spec: SPEC.md (requirements R1-R26 plus R19a, edge cases E1-E12, plus R1a).
 It is the source of truth for Part A; change SPEC.md first if a decision changes.
 
 # Rules
@@ -42,7 +42,8 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
   Labels-v2.json files, predictions go in a separate folder, and
   `EVENT_DICTIONARY=EVENT_DICTIONARY_V2` must be passed explicitly.
 - `evaluate(dataset="SoccerNet", split=...)` expects every game of that split on
-  disk. Use it only for full Colab runs; use `dataset=None` for smoke and
-  few-game runs.
+  disk. Do not use it. Every run, smoke or full, copies the chosen games'
+  Labels-v2.json into a temp labels root and calls `evaluate(dataset=None)`
+  (SPEC.md, notes for the builder).
 - `SoccerNet.utils.getListGames` accepts "train", "valid", "test", "challenge"
   (checked in SoccerNet 0.2.0 source).

@@ -20,7 +20,11 @@ Due Dec 24, 2026.
 ### Data
 - R1. A download script fetches the feature files and `Labels-v2.json` for train, valid
   and test into a directory given by argument (Colab: a Google Drive path). No video is
-  downloaded. Nothing under `data/` is committed.
+  downloaded. Nothing under `data/` is committed. `--smoke` downloads 3 games, one per
+  split.
+- R1a. Game roles come from the official split lists. A full run raises an error if any
+  game of the train, valid or test list lacks its feature files or `Labels-v2.json`.
+  Only `--smoke` may run on the subset of listed games present on disk.
 - R2. Frame-rate subsampling: for target fps `f`, stride `s = 2 / f` must be an integer;
   otherwise raise `ValueError`. Keep native frames `0, s, 2s, ...`. Subsampled frame `i`
   is at time `i / f` seconds.
@@ -93,11 +97,12 @@ Due Dec 24, 2026.
 - R22. A synthetic-data writer creates a few short fake games in the real on-disk layout:
   `*_ResNET_TF2_PCA512.npy` (512-d, 2 fps) and `Labels-v2.json` with planted events whose
   features differ from background.
-- R23. Every script has `--smoke`, which runs on CPU in about 2 minutes. Sweep smoke runs
-  a reduced grid (at least 2 windows x 2 fps x 1 seed) on synthetic data, end to end
-  through `evaluate()`, then makes the plot.
+- R23. Every script has `--smoke`, which runs on CPU in about 2 minutes. `--smoke` uses
+  synthetic games unless `--data_dir` is given; then it uses the listed games present
+  on disk (R1a). Sweep smoke runs a reduced grid (at least 2 windows x 2 fps x 1 seed)
+  end to end through `evaluate()`, then makes the plot.
 - R24. Smoke mode never writes to `results/sweep.csv` or `figures/partA_sweep.png`.
-- R25. `python -m pytest tests -q` covers edge cases E1-E11 and runs the sweep smoke
+- R25. `python -m pytest tests -q` covers edge cases E1-E12 and runs the sweep smoke
   path.
 - R26. A Colab notebook has only a few cells (install, mount Drive, download, run sweep,
   plot), each calling scripts in `src/`.
@@ -119,6 +124,8 @@ Due Dec 24, 2026.
   simulated crash mid-run writes no row (R18).
 - E11. Negative exclusion (R10): one isolated event excludes exactly 9 frames (event +-4)
   at 2 fps and exactly 1 frame at 0.25 fps; no sampled negative violates the rule.
+- E12. A full (non-smoke) run with one listed game missing raises an error naming that
+  game (R1a).
 
 ## Non-goals
 - Frame rates above 2 fps or new feature extraction from video.
@@ -138,9 +145,12 @@ Due Dec 24, 2026.
 - The 4 s x 0.25 fps cell sees no context beyond its own frame (R3).
 
 ## Notes for the builder
-- Smoke runs on fake games: call `evaluate()` with `dataset=None` and
-  `EVENT_DICTIONARY=EVENT_DICTIONARY_V2` so it reads the games in the folder. Full runs
-  use the official dataset and `split`.
+- Every run, smoke or full, evaluates the same way: copy `Labels-v2.json` of the chosen
+  games into a temp labels root (keeping each game's relative path), write predictions
+  to a separate folder, then call `evaluate(dataset=None,
+  EVENT_DICTIONARY=EVENT_DICTIONARY_V2, ...)`. Reason: `evaluate()` treats every folder
+  holding a .json file as a game, and `dataset="SoccerNet"` needs every game of a split
+  on disk.
 - `SoccerNet.utils.getListGames` accepts `"valid"` (checked in SoccerNet 0.2.0 source).
 
 ## Left to the builder
