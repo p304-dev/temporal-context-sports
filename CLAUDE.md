@@ -47,9 +47,12 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
   or access request. Real features are float32 (N, 512), about 23 MB per game.
 - On Windows `getListGames` joins paths with backslashes; Hugging Face download
   patterns need "/" (src/download.py converts).
-- One `evaluate()` call costs about 6 s (loose) or 3 s (tight), almost
-  independent of game count. Valid scoring frequency (`eval_every` in
+- One `evaluate()` call costs about 6 s (loose) or 3 s (tight) on 1-2 games;
+  cost on 100 games is unmeasured. Valid scoring frequency (`eval_every` in
   src/train.py) is the main smoke-time knob.
+- RAM: a full run at 2 fps holds train (~6.9 GB float32), a second copy during
+  np.concatenate, plus valid and test (~4.6 GB): peak ~18 GB. Standard Colab
+  has ~12.7 GB, so src/train.py needs a memory fix before step 8 runs.
 - State of Part A (Dec 18): build steps 0-7 of docs/partA-e2e-plan.md are done.
   Next is step 8: one full cell on Colab.
 - SoccerNet `evaluate(dataset=None)` treats every folder under `SoccerNet_path`
