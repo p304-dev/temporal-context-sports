@@ -49,3 +49,31 @@ def test_missing_predictions_score_zero(synth_games):
     """Sanity: a game with no predictions scores 0, so the round trip is not trivially 1."""
     root, games = synth_games
     assert spotting.score(root, {games["test"]: []}, 2, ("loose",))["loose"] == 0.0
+
+
+def _peaks(n, fps, peaks):
+    scores = np.zeros((n, 17), dtype=np.float32)
+    for sec, c, conf in peaks:
+        scores[int(sec * fps), c] = conf
+    return scores
+
+
+@pytest.mark.parametrize("fps", GRID_FPS)
+def test_r13_nms_window_is_fixed_in_seconds(fps):
+    """R13: per class, a peak suppresses the other class scores within 30 s / 2 of it, at
+    every fps; peaks farther apart and other classes are kept."""
+    scores = _peaks(int(600 * fps), fps, [(100, 3, 0.9), (108, 3, 0.8), (140, 3, 0.7), (104, 5, 0.6)])
+    spots = spotting.nms(scores, fps)
+    kept = {(f, c): conf for f, c, conf in spots if conf > 0}
+    assert kept == pytest.approx({(int(100 * fps), 3): 0.9, (int(140 * fps), 3): 0.7, (int(104 * fps), 5): 0.6})
+
+
+def test_r13_nms_keeps_one_spot_per_suppressed_region():
+    """R13: suppression runs until every frame of a class is covered; spots stay >= 15 s apart."""
+    rng = np.random.default_rng(0)
+    scores = rng.random((1200, 17)).astype(np.float32)
+    spots = spotting.nms(scores, fps=2)
+    for c in range(17):
+        frames = sorted(f for f, cc, _ in spots if cc == c)
+        assert np.diff(frames).min() >= 30
+        assert frames[0] < 30 and frames[-1] >= 1200 - 30
