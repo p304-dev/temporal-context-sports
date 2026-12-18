@@ -33,7 +33,7 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
 - Part A smoke, synthetic: python -m src.train --smoke   (~30 s CPU)
 - Download 3 real games: python -m src.download --data_dir data/SoccerNet --smoke
 - Part A smoke, real: python -m src.train --smoke --data_dir data/SoccerNet   (~45 s)
-- Full download (Colab): python -m src.download --data_dir <Drive path>
+- Full download (Colab, each session): python -m src.download --data_dir /content/SoccerNet
 - One full cell: python -m src.train --data_dir <path> --window_s 16 --fps 2 --seed 0
 (Fill in the sweep, plot and viewer commands once they exist.)
 
@@ -50,9 +50,12 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
 - One `evaluate()` call costs about 6 s (loose) or 3 s (tight) on 1-2 games;
   cost on 100 games is unmeasured. Valid scoring frequency (`eval_every` in
   src/train.py) is the main smoke-time knob.
-- RAM: a full run at 2 fps holds train (~6.9 GB float32), a second copy during
-  np.concatenate, plus valid and test (~4.6 GB): peak ~18 GB. Standard Colab
-  has ~12.7 GB, so src/train.py needs a memory fix before step 8 runs.
+- RAM: loading every feature file eagerly at 2 fps would peak ~18 GB (train
+  ~6.9 GB, a concatenate copy, valid+test ~4.6 GB) vs ~12.7 GB on standard Colab.
+  So feature files are memory-mapped (data.load_game) and only stacked train
+  features sit in RAM. Keep it that way.
+- Colab data lives on local /content, re-downloaded each session (Pranav, Dec 18).
+  Drive is only for logs and results.
 - State of Part A (Dec 18): build steps 0-7 of docs/partA-e2e-plan.md are done.
   Next is step 8: one full cell on Colab.
 - SoccerNet `evaluate(dataset=None)` treats every folder under `SoccerNet_path`

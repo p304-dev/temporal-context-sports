@@ -19,7 +19,9 @@ Due Dec 24, 2026.
 
 ### Data
 - R1. A download script fetches the feature files and `Labels-v2.json` for train, valid
-  and test into a directory given by argument (Colab: a Google Drive path). No video is
+  and test into a directory given by argument. On Colab that is local disk
+  (`/content/SoccerNet`), downloaded again each session; Drive holds only results and
+  logs. No video is
   downloaded. Nothing under `data/` is committed. `--smoke` downloads 3 games, one per
   split.
 - R1a. Game roles come from the official split lists. A full run raises an error if any
@@ -87,6 +89,8 @@ Due Dec 24, 2026.
   sessions. Subsets run one after another, not in parallel.
 - R19a. Budget: one run should finish in about 10 minutes or less on a Colab T4, so 60
   runs take about 10 h. Features may be held in memory as float16 (my call).
+  Step 8 decision: features stay float32. Feature files are memory-mapped; only the
+  stacked train features are copied into RAM, so peak RAM fits standard Colab (~12.7 GB).
 
 ### Figure
 - R20. A plot script reads `results/sweep.csv` and writes `figures/partA_sweep.png`. The
@@ -107,7 +111,8 @@ Due Dec 24, 2026.
 - R25. `python -m pytest tests -q` covers edge cases E1-E12 and runs the sweep smoke
   path.
 - R26. A Colab notebook has only a few cells (install, mount Drive, download, run sweep,
-  plot), each calling scripts in `src/`.
+  plot), each calling scripts in `src/`. The download cell writes to `/content`; Drive is
+  mounted only for logs and the results CSV.
 
 ## Edge cases (each needs a test)
 - E1. fps that does not divide 2 (e.g. 0.3) raises `ValueError` (R2).

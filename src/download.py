@@ -1,7 +1,7 @@
 """R1: download SoccerNet-v2 ResNET PCA512 features and Labels-v2.json. No video.
 
 python -m src.download --data_dir data/SoccerNet --smoke   # 3 games, one per split
-python -m src.download --data_dir /content/drive/MyDrive/SoccerNet   # train/valid/test
+python -m src.download --data_dir /content/SoccerNet   # train/valid/test (Colab local disk)
 """
 import argparse
 
