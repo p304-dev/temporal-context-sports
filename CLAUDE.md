@@ -27,9 +27,15 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
   cannot run git, so list the changed files in its prompt.
 
 # Commands
-- Install: pip install -r requirements.txt
-- Tests: python -m pytest tests -q
-(Fill in the sweep and viewer commands once they exist.)
+- Install: python -m venv .venv, then .venv/Scripts/python -m pip install -r requirements.txt
+  (run everything below with .venv/Scripts/python on Windows)
+- Tests: python -m pytest tests -q   (about 100 s; the E9 train test is ~60 s of it)
+- Part A smoke, synthetic: python -m src.train --smoke   (~30 s CPU)
+- Download 3 real games: python -m src.download --data_dir data/SoccerNet --smoke
+- Part A smoke, real: python -m src.train --smoke --data_dir data/SoccerNet   (~45 s)
+- Full download (Colab): python -m src.download --data_dir <Drive path>
+- One full cell: python -m src.train --data_dir <path> --window_s 16 --fps 2 --seed 0
+(Fill in the sweep, plot and viewer commands once they exist.)
 
 # Gotchas
 - SoccerNet features and any raw video stay out of git (data/ is gitignored).
@@ -37,6 +43,15 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
   himself; Part B can use self-filmed clips instead.
 - Local Python is 3.15.2. torch 2.16 and SoccerNet 0.2.0 (with all its deps)
   have 3.15 wheels. Do not pin torch in requirements.txt: Colab ships its own.
+- PCA512 features and Labels-v2.json download from Hugging Face with no password
+  or access request. Real features are float32 (N, 512), about 23 MB per game.
+- On Windows `getListGames` joins paths with backslashes; Hugging Face download
+  patterns need "/" (src/download.py converts).
+- One `evaluate()` call costs about 6 s (loose) or 3 s (tight), almost
+  independent of game count. Valid scoring frequency (`eval_every` in
+  src/train.py) is the main smoke-time knob.
+- State of Part A (Dec 18): build steps 0-7 of docs/partA-e2e-plan.md are done.
+  Next is step 8: one full cell on Colab.
 - SoccerNet `evaluate(dataset=None)` treats every folder under `SoccerNet_path`
   that holds any .json file as a game. So the labels root must hold only
   Labels-v2.json files, predictions go in a separate folder, and
