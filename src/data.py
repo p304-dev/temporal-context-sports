@@ -35,9 +35,13 @@ def label_frame(position_ms, s, n_frames):
     return min(max((2 * n + s) // (2 * s), 0), n_frames - 1)  # floor(n / s + 0.5)
 
 
-def windows(x, centers, k):
-    """R3, R4: (len(centers), 2k + 1, D) windows; edges repeat the first or last frame."""
-    idx = np.clip(np.asarray(centers)[:, None] + np.arange(-k, k + 1), 0, len(x) - 1)
+def windows(x, centers, k, bounds=None):
+    """R3, R4: (len(centers), 2k + 1, D) windows; edges repeat the first or last frame.
+
+    bounds: optional (first, last) row arrays, one pair per center, for halves stacked in x.
+    """
+    lo, hi = (0, len(x) - 1) if bounds is None else (bounds[0][:, None], bounds[1][:, None])
+    idx = np.clip(np.asarray(centers)[:, None] + np.arange(-k, k + 1), lo, hi)
     return x[idx]
 
 

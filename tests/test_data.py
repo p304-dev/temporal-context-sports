@@ -169,3 +169,12 @@ def test_r1a_smoke_with_no_games_present_raises(tmp_path):
     """R1a: --smoke with none of a split's games on disk raises instead of running empty."""
     with pytest.raises(FileNotFoundError):
         data.list_games(tmp_path, "valid", smoke=True)
+
+
+def test_e4_windows_stop_at_each_half_edge_when_halves_are_stacked():
+    """E4 (R4): with several halves stacked in one array, padding repeats the edge frame of
+    the center's own half, never a frame from the neighbouring half."""
+    x = np.arange(10, dtype=np.float32)[:, None]  # half A = frames 0-4, half B = 5-9
+    w = data.windows(x, np.array([4, 5]), k=2, bounds=(np.array([0, 5]), np.array([4, 9])))
+    assert w[0, :, 0].tolist() == [2, 3, 4, 4, 4]
+    assert w[1, :, 0].tolist() == [5, 5, 5, 6, 7]
