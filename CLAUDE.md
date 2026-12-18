@@ -22,6 +22,8 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
 # Workflow
 - Before starting a new task: update this file to reflect what changed, then
   commit by path (no `git add -A`).
+- At each commit, update docs/interview-notes.md in the same commit: new design
+  decisions, challenges (S/T/A/R), and results. Record only what happened.
 - A subagent drafts the prompt for the next task. Pranav approves it before it runs.
 - After a feature, run the `reviewer` agent (.claude/agents/reviewer.md). It
   cannot run git, so list the changed files in its prompt.
