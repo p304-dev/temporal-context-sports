@@ -207,3 +207,13 @@ def test_r6_not_shown_events_are_positives(tmp_path):
     halves = data.load_game(tmp_path, game, fps=2)
     assert halves[0]["y"][20, EVENT_DICTIONARY_V2["Goal"]] == 1
     assert not halves[0]["neg"][20]
+
+
+@pytest.mark.parametrize("fps", [2, 0.25])
+def test_r19a_load_game_memory_maps_features(synth_games, fps):
+    """R19a (step 8): feature files are memory-mapped, not read into RAM, so valid and
+    test games cost no RAM until windows() pulls their frames."""
+    root, games = synth_games
+    halves = data.load_game(root, games["valid"], fps=fps)
+    assert all(isinstance(h["x"], np.memmap) for h in halves)
+    assert all(h["x"].dtype == np.float32 for h in halves)

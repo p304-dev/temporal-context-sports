@@ -58,7 +58,8 @@ def load_game(data_dir, game, fps):
     """R2, R5, R6, R10: both halves as dicts of x (n, 512), y (n, 17), neg (n,)."""
     s = stride(fps)
     game_dir = Path(data_dir) / game
-    xs = [np.load(game_dir / FEATURE_FILE.format(half=h))[::s] for h in (1, 2)]
+    # Memory-mapped (R19a): RAM is used only when frames are copied out.
+    xs = [np.load(game_dir / FEATURE_FILE.format(half=h), mmap_mode="r")[::s] for h in (1, 2)]
     events = ([], [])
     for a in json.loads((game_dir / LABEL_FILE).read_text())["annotations"]:
         if a["label"] not in EVENT_DICTIONARY_V2:  # the evaluator skips these too
