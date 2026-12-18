@@ -1,4 +1,11 @@
+import json
+import re
+
+import numpy as np
 import pytest
+
+from SoccerNet.Evaluation.utils import EVENT_DICTIONARY_V2
+from SoccerNet.utils import getListGames
 
 from src import data, spotting
 
@@ -42,3 +49,123 @@ def test_e7_label_round_trip_lands_in_evaluator_bin(fps):
         assert abs(back - n) <= s // 2, (ms, i, back, n)
         if fps == 2:
             assert back == n
+
+
+GRID_WINDOWS = (4, 8, 16, 32, 64)
+
+
+@pytest.mark.parametrize("window_s", GRID_WINDOWS)
+@pytest.mark.parametrize("fps", GRID_FPS)
+def test_e2_k_and_w_for_every_grid_cell(window_s, fps):
+    """E2 (R3): k = floor(window_s * fps / 2), W = 2k + 1, for all 20 grid cells."""
+    k = data.window_k(window_s, fps)
+    assert k == int(window_s * fps // 2)
+    if (window_s, fps) == (4, 2):
+        assert (k, 2 * k + 1) == (4, 9)
+    if (window_s, fps) == (4, 0.25):
+        assert (k, 2 * k + 1) == (0, 1)
+    if (window_s, fps) == (64, 2):
+        assert 2 * k + 1 == 129
+
+
+@pytest.mark.parametrize("window_s", [0, -4])
+def test_e2_nonpositive_window_raises(window_s):
+    """E2 (R3): window_s <= 0 raises ValueError."""
+    with pytest.raises(ValueError):
+        data.window_k(window_s, 2)
+
+
+def test_e3_w1_window_is_center_frame_only():
+    """E3 (R3): with k = 0 the window is the center frame alone."""
+    x = np.arange(10, dtype=np.float32)[:, None] * np.ones((1, 3), np.float32)
+    w = data.windows(x, np.array([0, 5, 9]), k=0)
+    assert w.shape == (3, 1, 3)
+    assert w[:, 0, 0].tolist() == [0, 5, 9]
+
+
+def test_e4_edges_pad_by_repeating_first_and_last_frame():
+    """E4 (R4): windows at the first and last frame keep length W, padded by repetition."""
+    x = np.arange(10, dtype=np.float32)[:, None]
+    w = data.windows(x, np.array([0, 9]), k=3)
+    assert w.shape == (2, 7, 1)
+    assert w[0, :, 0].tolist() == [0, 0, 0, 0, 1, 2, 3]
+    assert w[1, :, 0].tolist() == [6, 7, 8, 9, 9, 9, 9]
+
+
+def _write_game(root, annotations, n_native=200):
+    game = root / "league/season/game"
+    game.mkdir(parents=True)
+    for h in (1, 2):
+        np.save(game / f"{h}_ResNET_TF2_PCA512.npy", np.arange(n_native, dtype=np.float32)[:, None].repeat(512, 1))
+    (game / "Labels-v2.json").write_text(json.dumps({"annotations": annotations}))
+    return "league/season/game"
+
+
+def _ann(half, ms, label):
+    return {"gameTime": f"{half} - 00:00", "position": str(ms), "label": label}
+
+
+def test_r2_load_keeps_native_frames_0_s_2s(tmp_path):
+    """R2: subsampling keeps native frames 0, s, 2s, ... of each half."""
+    game = _write_game(tmp_path, [])
+    halves = data.load_game(tmp_path, game, fps=0.25)
+    assert [h["x"].shape for h in halves] == [(25, 512), (25, 512)]
+    assert halves[0]["x"][:3, 0].tolist() == [0, 8, 16]
+    assert halves[0]["x"].dtype == np.float32
+
+
+def test_e6_two_events_on_one_frame_give_two_hot_target(tmp_path):
+    """E6 (R6): two events on the same subsampled frame set both classes; others all zero.
+    Labels outside the v2 dictionary are skipped, as the evaluator does."""
+    game = _write_game(tmp_path, [_ann(2, 10_000, "Goal"), _ann(2, 10_400, "Corner"), _ann(1, 5_000, "Not a class")])
+    halves = data.load_game(tmp_path, game, fps=1)
+    y = halves[1]["y"]
+    assert y.shape == (100, 17)
+    assert set(np.flatnonzero(y[10])) == {EVENT_DICTIONARY_V2["Goal"], EVENT_DICTIONARY_V2["Corner"]}
+    assert y.sum() == 2
+    assert halves[0]["y"].sum() == 0
+
+
+@pytest.mark.parametrize("fps,excluded", [(2, 9), (1, 5), (0.5, 3), (0.25, 1)])
+def test_e11_negative_exclusion_counts(fps, excluded):
+    """E11 (R10): one isolated event excludes |j - i| / fps <= 2 s: 9 frames at 2 fps,
+    1 frame at 0.25 fps."""
+    allowed = data.negative_mask([50], n_frames=100, fps=fps)
+    assert (~allowed).sum() == excluded
+    assert not allowed[50]
+
+
+def test_e11_sampled_negatives_respect_rule_and_balance(synth_games):
+    """E11, R10: an epoch holds every positive frame plus as many negatives, all from the
+    allowed pool; the same seed gives the same sample."""
+    root, games = synth_games
+    halves = data.load_game(root, games["train"], fps=2)
+    a = data.sample_epoch(halves, np.random.default_rng(0))
+    b = data.sample_epoch(halves, np.random.default_rng(0))
+    assert all(np.array_equal(p, q) for p, q in zip(a, b))
+    half_idx, frames = a
+    is_pos = np.array([halves[h]["y"][f].any() for h, f in zip(half_idx, frames)])
+    assert is_pos.sum() == sum(int(h["y"].any(1).sum()) for h in halves) == 34
+    assert (~is_pos).sum() == is_pos.sum()
+    assert all(halves[h]["neg"][f] for h, f in zip(half_idx[~is_pos], frames[~is_pos]))
+
+
+def test_r1a_lists_split_games_present(synth_games):
+    """R1a: --smoke uses the listed games present on disk."""
+    root, games = synth_games
+    for split, game in games.items():
+        assert data.list_games(root, split, smoke=True) == [game]
+
+
+def test_e12_full_run_with_missing_game_raises_naming_it(synth_games):
+    """E12 (R1a): a full run with a listed game missing raises, naming that game."""
+    root, games = synth_games
+    missing = getListGames("test")[1]
+    with pytest.raises(FileNotFoundError, match=re.escape(missing)):
+        data.list_games(root, "test", smoke=False)
+
+
+def test_r1a_smoke_with_no_games_present_raises(tmp_path):
+    """R1a: --smoke with none of a split's games on disk raises instead of running empty."""
+    with pytest.raises(FileNotFoundError):
+        data.list_games(tmp_path, "valid", smoke=True)
