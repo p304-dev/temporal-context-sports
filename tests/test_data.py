@@ -54,18 +54,26 @@ def test_e7_label_round_trip_lands_in_evaluator_bin(fps):
 GRID_WINDOWS = (4, 8, 16, 32, 64)
 
 
+# E2: expected k per (window_s, fps), written out by hand.
+EXPECTED_K = {
+    2: {4: 4, 8: 8, 16: 16, 32: 32, 64: 64},
+    1: {4: 2, 8: 4, 16: 8, 32: 16, 64: 32},
+    0.5: {4: 1, 8: 2, 16: 4, 32: 8, 64: 16},
+    0.25: {4: 0, 8: 1, 16: 2, 32: 4, 64: 8},
+}
+
+
 @pytest.mark.parametrize("window_s", GRID_WINDOWS)
 @pytest.mark.parametrize("fps", GRID_FPS)
 def test_e2_k_and_w_for_every_grid_cell(window_s, fps):
-    """E2 (R3): k = floor(window_s * fps / 2), W = 2k + 1, for all 20 grid cells."""
+    """E2 (R3): k matches the hand-written table for all 20 cells, and the window spans
+    exactly window_s seconds (2k / fps) except 4 s @ 0.25 fps, which is the center alone."""
     k = data.window_k(window_s, fps)
-    assert k == int(window_s * fps // 2)
-    if (window_s, fps) == (4, 2):
-        assert (k, 2 * k + 1) == (4, 9)
+    assert k == EXPECTED_K[fps][window_s]
     if (window_s, fps) == (4, 0.25):
-        assert (k, 2 * k + 1) == (0, 1)
-    if (window_s, fps) == (64, 2):
-        assert 2 * k + 1 == 129
+        assert 2 * k + 1 == 1
+    else:
+        assert 2 * k / fps == window_s
 
 
 @pytest.mark.parametrize("window_s", [0, -4])
@@ -135,11 +143,14 @@ def test_e11_negative_exclusion_counts(fps, excluded):
     assert not allowed[50]
 
 
-def test_e11_sampled_negatives_respect_rule_and_balance(synth_games):
-    """E11, R10: an epoch holds every positive frame plus as many negatives, all from the
-    allowed pool; the same seed gives the same sample."""
+@pytest.mark.parametrize("fps", [2, 0.25])
+def test_e11_sampled_negatives_respect_rule_and_balance(synth_games, fps):
+    """E11, R10: an epoch holds every positive frame plus as many negatives; each negative
+    is more than 2 s from every event of its half, recomputed from Labels-v2.json; the
+    same seed gives the same sample."""
     root, games = synth_games
-    halves = data.load_game(root, games["train"], fps=2)
+    game = games["train"]
+    halves = data.load_game(root, game, fps=fps)
     a = data.sample_epoch(halves, np.random.default_rng(0))
     b = data.sample_epoch(halves, np.random.default_rng(0))
     assert all(np.array_equal(p, q) for p, q in zip(a, b))
@@ -147,7 +158,13 @@ def test_e11_sampled_negatives_respect_rule_and_balance(synth_games):
     is_pos = np.array([halves[h]["y"][f].any() for h, f in zip(half_idx, frames)])
     assert is_pos.sum() == sum(int(h["y"].any(1).sum()) for h in halves) == 34
     assert (~is_pos).sum() == is_pos.sum()
-    assert all(halves[h]["neg"][f] for h, f in zip(half_idx[~is_pos], frames[~is_pos]))
+    s = data.stride(fps)
+    events = {0: [], 1: []}
+    for ann in json.loads((root / game / "Labels-v2.json").read_text())["annotations"]:
+        h = int(ann["gameTime"][0]) - 1
+        events[h].append(data.label_frame(int(ann["position"]), s, len(halves[h]["x"])))
+    for h, f in zip(half_idx[~is_pos], frames[~is_pos]):
+        assert all(abs(f - i) / fps > 2 for i in events[h]), (h, f)
 
 
 def test_r1a_lists_split_games_present(synth_games):
@@ -157,10 +174,13 @@ def test_r1a_lists_split_games_present(synth_games):
         assert data.list_games(root, split, smoke=True) == [game]
 
 
-def test_e12_full_run_with_missing_game_raises_naming_it(synth_games):
-    """E12 (R1a): a full run with a listed game missing raises, naming that game."""
+@pytest.mark.parametrize("index", [1, 50, 99])
+def test_e12_full_run_with_missing_game_raises_naming_it(synth_games, index):
+    """E12 (R1a): a full run with listed games missing raises, naming each missing game,
+    not only the first few."""
     root, games = synth_games
-    missing = getListGames("test")[1]
+    missing = getListGames("test")[index]
+    assert missing != games["test"]
     with pytest.raises(FileNotFoundError, match=re.escape(missing)):
         data.list_games(root, "test", smoke=False)
 
@@ -178,3 +198,12 @@ def test_e4_windows_stop_at_each_half_edge_when_halves_are_stacked():
     w = data.windows(x, np.array([4, 5]), k=2, bounds=(np.array([0, 5]), np.array([4, 9])))
     assert w[0, :, 0].tolist() == [2, 3, 4, 4, 4]
     assert w[1, :, 0].tolist() == [5, 5, 5, 6, 7]
+
+
+def test_r6_not_shown_events_are_positives(tmp_path):
+    """R6: "not shown" events are positives. The headline average-mAP counts them as ground
+    truth (evaluator: target != 0, recall over visible + unshown)."""
+    game = _write_game(tmp_path, [{**_ann(1, 10_000, "Goal"), "visibility": "not shown"}])
+    halves = data.load_game(tmp_path, game, fps=2)
+    assert halves[0]["y"][20, EVENT_DICTIONARY_V2["Goal"]] == 1
+    assert not halves[0]["neg"][20]

@@ -42,6 +42,8 @@ Due Dec 24, 2026.
   Python `round()` (it rounds ties to even).
 - R6. Targets are multi-label: one 0/1 per class per frame. Several events on the same
   subsampled frame set several classes. A frame with no event is all zeros (my call).
+  Events with `visibility: "not shown"` are positives too, because the headline
+  average-mAP counts them as ground truth.
 
 ### Model
 - R7. One architecture for every cell: two 1D temporal conv layers over the window's

@@ -95,8 +95,8 @@ def list_games(data_dir, split, smoke=False):
     present = [g for g in games if complete(g)]
     if not smoke and len(present) < len(games):
         missing = [g for g in games if g not in present]
-        raise FileNotFoundError(f"{len(missing)} {split} games incomplete under {data_dir}, e.g.: "
-                                + "; ".join(missing[:3]))
+        raise FileNotFoundError(f"{len(missing)} {split} games incomplete under {data_dir}:\n"
+                                + "\n".join(missing))
     if not present:
         raise FileNotFoundError(f"no {split} games found under {data_dir}")
     return present
