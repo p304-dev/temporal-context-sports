@@ -35,6 +35,9 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
 - Part A smoke, real: python -m src.train --smoke --data_dir data/SoccerNet   (~45 s)
 - Full download (Colab, each session): python -m src.download --data_dir /content/SoccerNet
 - One full cell: python -m src.train --data_dir <path> --window_s 16 --fps 2 --seed 0
+- Colab: open notebooks/partA.ipynb from GitHub (main branch), T4 runtime, run all.
+  Logs land in Drive at MyDrive/temporal-context-sports/logs/. Colab clones origin,
+  so push before a run (ask Pranav first). Repo is public: no token needed.
 (Fill in the sweep, plot and viewer commands once they exist.)
 
 # Gotchas
@@ -56,8 +59,9 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
   features sit in RAM. Keep it that way.
 - Colab data lives on local /content, re-downloaded each session (Pranav, Dec 18).
   Drive is only for logs and results.
-- State of Part A (Dec 18): build steps 0-7 of docs/partA-e2e-plan.md are done.
-  Next is step 8: one full cell on Colab.
+- `TQDM_DISABLE=1` silences the SoccerNet evaluator's progress bars in logs.
+- State of Part A (Dec 18): steps 0-7 done; step 8 code and notebook ready.
+  Waiting on Pranav's Colab run of notebooks/partA.ipynb.
 - SoccerNet `evaluate(dataset=None)` treats every folder under `SoccerNet_path`
   that holds any .json file as a game. So the labels root must hold only
   Labels-v2.json files, predictions go in a separate folder, and
