@@ -60,8 +60,17 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
 - Colab data lives on local /content, re-downloaded each session (Pranav, Dec 18).
   Drive is only for logs and results.
 - `TQDM_DISABLE=1` silences the SoccerNet evaluator's progress bars in logs.
-- State of Part A (Dec 18): steps 0-7 done; step 8 code and notebook ready.
-  Waiting on Pranav's Colab run of notebooks/partA.ipynb.
+- Step 8 measured on a Colab T4, 16 s / 2 fps / seed 0, 20 epochs:
+  download 2 min 15 s (11 GB, anonymous HF works); load 32 s; train ~6.7 s/epoch;
+  valid evaluate ~90 s per call (100 games); test eval 112 s; peak RAM 11.32 GB
+  (ru_maxrss, includes memory-mapped file pages); total 1186 s.
+  Result: loose 0.5424, tight 0.3244, best_epoch 4 (valid fell after epoch 4).
+  NetVLAD++ (sn-spotting README): loose 53.40, tight 11.51 on test.
+- Valid scoring dominates run time, so CONFIG is epochs 8, eval_every 2
+  (Pranav, Dec 18). Estimated sweep ~7.5 h; 2 fps long-window runs ~13-21 min.
+  Inference window copies scale with window_s * fps^2; if Colab time runs out,
+  build windows on the GPU in train.predict_half.
+- State of Part A (Dec 18): steps 0-8 done. Next is step 9: sweep + plot.
 - SoccerNet `evaluate(dataset=None)` treats every folder under `SoccerNet_path`
   that holds any .json file as a game. So the labels root must hold only
   Labels-v2.json files, predictions go in a separate folder, and

@@ -87,8 +87,8 @@ Due Dec 24, 2026.
   committed (my call).
 - R19. The sweep can run one subset of the grid per call (e.g. by fps), so it fits Colab
   sessions. Subsets run one after another, not in parallel.
-- R19a. Budget: one run should finish in about 10 minutes or less on a Colab T4, so 60
-  runs take about 10 h. Features may be held in memory as float16 (my call).
+- R19a. Budget: the full 60-run sweep should finish in about 10 h on a Colab T4, about
+  10 minutes per run on average. Single long-window runs at 2 fps may take longer. Features may be held in memory as float16 (my call).
   Step 8 decision: features stay float32. Feature files are memory-mapped; only the
   stacked train features are copied into RAM, so peak RAM fits standard Colab (~12.7 GB).
 

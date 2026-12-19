@@ -18,7 +18,7 @@ from src import data, spotting, synth
 from src.model import SpotNet
 
 # R9: one shared config for every cell. Smoke only shortens the schedule.
-CONFIG = {"hidden": 128, "kernel": 3, "lr": 1e-3, "batch_size": 256, "epochs": 20, "eval_every": 2}
+CONFIG = {"hidden": 128, "kernel": 3, "lr": 1e-3, "batch_size": 256, "epochs": 8, "eval_every": 2}
 SMOKE = {"batch_size": 32, "epochs": 30, "eval_every": 15}
 INFER_BATCH = 512
 
