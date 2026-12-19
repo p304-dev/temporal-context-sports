@@ -29,16 +29,22 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
 # Commands
 - Install: python -m venv .venv, then .venv/Scripts/python -m pip install -r requirements.txt
   (run everything below with .venv/Scripts/python on Windows)
-- Tests: python -m pytest tests -q   (about 100 s; the E9 train test is ~60 s of it)
+- Tests: python -m pytest tests -q   (about 200 s; the sweep smoke fixture is ~130 s)
 - Part A smoke, synthetic: python -m src.train --smoke   (~30 s CPU)
 - Download 3 real games: python -m src.download --data_dir data/SoccerNet --smoke
 - Part A smoke, real: python -m src.train --smoke --data_dir data/SoccerNet   (~45 s)
 - Full download (Colab, each session): python -m src.download --data_dir /content/SoccerNet
 - One full cell: python -m src.train --data_dir <path> --window_s 16 --fps 2 --seed 0
-- Colab: open notebooks/partA.ipynb from GitHub (main branch), T4 runtime, run all.
-  Logs land in Drive at MyDrive/temporal-context-sports/logs/. Colab clones origin,
-  so push before a run (ask Pranav first). Repo is public: no token needed.
-(Fill in the sweep, plot and viewer commands once they exist.)
+- Sweep smoke: python -m src.sweep --smoke   (4 cells on synthetic games + plot, ~2 min)
+- Plot smoke: python -m src.plot_sweep --smoke   (made-up numbers, temp dir)
+- Sweep one fps subset: python -m src.sweep --data_dir <path> --fps 2 --csv <csv>
+  (each cell runs src.train in a fresh process; rerun to resume)
+- Figure: python -m src.plot_sweep   (results/sweep.csv -> figures/partA_sweep.png)
+- Colab: open notebooks/partA.ipynb from GitHub (main branch), T4 runtime, set FPS in
+  cell 4, run all; one fps per session. CSV, logs and a preview figure land in Drive
+  at MyDrive/temporal-context-sports/. Colab clones origin, so push before a run
+  (ask Pranav first). Repo is public: no token needed.
+(Fill in the viewer commands once they exist.)
 
 # Gotchas
 - SoccerNet features and any raw video stay out of git (data/ is gitignored).
@@ -70,7 +76,8 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
   (Pranav, Dec 18). Estimated sweep ~7.5 h; 2 fps long-window runs ~13-21 min.
   Inference window copies scale with window_s * fps^2; if Colab time runs out,
   build windows on the GPU in train.predict_half.
-- State of Part A (Dec 18): steps 0-8 done. Next is step 9: sweep + plot.
+- State of Part A (Dec 18): steps 0-8 done; step 9 code, tests and notebook ready.
+  Waiting on Pranav's Colab sweep sessions (2 fps first).
 - SoccerNet `evaluate(dataset=None)` treats every folder under `SoccerNet_path`
   that holds any .json file as a game. So the labels root must hold only
   Labels-v2.json files, predictions go in a separate folder, and
