@@ -72,6 +72,10 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
   (ru_maxrss, includes memory-mapped file pages); total 1186 s.
   Result: loose 0.5424, tight 0.3244, best_epoch 4 (valid fell after epoch 4).
   NetVLAD++ (sn-spotting README): loose 53.40, tight 11.51 on test.
+- Same cell rerun at CONFIG epochs 8 (Colab T4, commit 3306c29): 540 s total, peak
+  RAM 10.63 GB, loose 0.5409, tight 0.3215, best_epoch 4. Download took 3 min 35 s.
+  GPU runs are not bit-reproducible: same seed gave valid loose 0.5483 vs 0.5425 at
+  epoch 4. R11 only requires seeding; CPU runs are exact (E9).
 - Valid scoring dominates run time, so CONFIG is epochs 8, eval_every 2
   (Pranav, Dec 18). Estimated sweep ~7.5 h; 2 fps long-window runs ~13-21 min.
   Inference window copies scale with window_s * fps^2; if Colab time runs out,
