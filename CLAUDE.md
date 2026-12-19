@@ -66,6 +66,11 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
 - Colab data lives on local /content, re-downloaded each session (Pranav, Dec 18).
   Drive is only for logs and results.
 - `TQDM_DISABLE=1` silences the SoccerNet evaluator's progress bars in logs.
+- Never use Colab's "Save a copy in GitHub": it commits straight to main (f315736
+  overwrote the sweep notebook with the old step 8 one; reverted in d92e2f7).
+- Sweep at 2 fps on a T4, per cell: 4 s ~7.4 min, 8 s ~8.3, 16 s ~10, 32 s ~14,
+  64 s ~23 (valid eval ~190-240 s per call); whole 2 fps subset ~3.1 h. Peak RAM
+  up to 11.35 GB.
 - Step 8 measured on a Colab T4, 16 s / 2 fps / seed 0, 20 epochs:
   download 2 min 15 s (11 GB, anonymous HF works); load 32 s; train ~6.7 s/epoch;
   valid evaluate ~90 s per call (100 games); test eval 112 s; peak RAM 11.32 GB
@@ -80,8 +85,8 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
   (Pranav, Dec 18). Estimated sweep ~7.5 h; 2 fps long-window runs ~13-21 min.
   Inference window copies scale with window_s * fps^2; if Colab time runs out,
   build windows on the GPU in train.predict_half.
-- State of Part A (Dec 18): steps 0-8 done; step 9 code, tests and notebook ready.
-  Waiting on Pranav's Colab sweep sessions (2 fps first).
+- State of Part A (Dec 19): sweep running. 2 fps: 14 of 15 cells in the Drive CSV
+  (64 s / seed 2 lost to a disconnect). Next: FPS=2 to finish it, then 1, 0.5, 0.25.
 - SoccerNet `evaluate(dataset=None)` treats every folder under `SoccerNet_path`
   that holds any .json file as a game. So the labels root must hold only
   Labels-v2.json files, predictions go in a separate folder, and
