@@ -50,8 +50,8 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
   or access request. Real features are float32 (N, 512), about 23 MB per game.
 - On Windows `getListGames` joins paths with backslashes; Hugging Face download
   patterns need "/" (src/download.py converts).
-- One `evaluate()` call costs about 6 s (loose) or 3 s (tight) on 1-2 games;
-  cost on 100 games is unmeasured. Valid scoring frequency (`eval_every` in
+- One `evaluate()` call costs about 6 s (loose) or 3 s (tight) on 1-2 games,
+  and a full valid pass (100 games, inference + NMS + scoring) ~90 s on Colab. Valid scoring frequency (`eval_every` in
   src/train.py) is the main smoke-time knob.
 - RAM: loading every feature file eagerly at 2 fps would peak ~18 GB (train
   ~6.9 GB, a concatenate copy, valid+test ~4.6 GB) vs ~12.7 GB on standard Colab.
