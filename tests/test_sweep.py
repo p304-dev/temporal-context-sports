@@ -1,4 +1,8 @@
 import csv
+import json
+import shutil
+import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -119,5 +123,57 @@ def test_r25_sweep_smoke_end_to_end(sweep_smoke):
     assert all(0 <= float(r[m]) <= 1 for r in rows for m in ("loose_amap", "tight_amap"))
     assert png.stat().st_size > 0
     for path in (csv_path, png):
+        assert REPO / "results" not in path.resolve().parents
+        assert REPO / "figures" not in path.resolve().parents
+
+
+@pytest.mark.parametrize("smoke", [False, True])
+def test_r9_every_cell_runs_train_with_only_its_cell_flags(monkeypatch, smoke):
+    """R9: each cell calls src.train with only data_dir, window_s, fps and seed, so every
+    full-run cell shares one CONFIG; --smoke is added only in smoke mode."""
+    calls = []
+
+    class FakePopen:
+        def __init__(self, cmd, **kwargs):
+            calls.append(cmd)
+            self.stdout = iter(["epoch log\n", json.dumps(_row(16, 2, 0)) + "\n"])
+            self.returncode = 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(sweep.subprocess, "Popen", FakePopen)
+    assert sweep.train_cell("D", smoke=smoke)(16, 2, 0) == _row(16, 2, 0)
+    assert calls == [[sys.executable, "-u", "-m", "src.train", "--data_dir", "D", "--window_s",
+                      "16", "--fps", "2", "--seed", "0"] + (["--smoke"] if smoke else [])]
+
+
+def test_r24_main_smoke_ignores_csv_and_writes_to_temp_dirs(tmp_path, monkeypatch):
+    """R24: `python -m src.sweep --smoke` runs on freshly written synthetic games and puts
+    its CSV and figure in a temp dir; the --csv path (default results/sweep.csv) is never
+    touched."""
+    seen = {}
+
+    def fake_smoke(data_dir, out_dir):
+        seen["games"], seen["out"] = Path(data_dir), Path(out_dir)
+        assert len(list(Path(data_dir).rglob("Labels-v2.json"))) == 3
+        csv_path, png = Path(out_dir) / "sweep.csv", Path(out_dir) / "partA_sweep.png"
+        csv_path.write_text(HEADER)
+        png.write_bytes(b"png")
+        return csv_path, png
+
+    monkeypatch.setattr(sweep, "smoke", fake_smoke)
+    target = tmp_path / "results" / "sweep.csv"
+    try:
+        sweep.main(["--smoke", "--csv", str(target)])
+    finally:
+        shutil.rmtree(seen.get("out", tmp_path / "none"), ignore_errors=True)
+    assert not target.exists()
+    temp_root = Path(tempfile.gettempdir()).resolve()
+    for path in seen.values():
+        assert temp_root in path.resolve().parents
         assert REPO / "results" not in path.resolve().parents
         assert REPO / "figures" not in path.resolve().parents

@@ -47,7 +47,11 @@ def finished(csv_path):
         return set()
     text = path.read_bytes()
     if text and not text.endswith(b"\n"):
-        path.write_bytes(text[:text.rfind(b"\n") + 1])
+        # Truncate in place, never rewrite, so a crash here cannot lose finished rows. A
+        # complete row that lacks its newline is dropped too: a crash can cut train_seconds
+        # short and still leave 8 fields, so rerunning that cell is the safe choice.
+        with open(path, "r+b") as f:
+            f.truncate(text.rfind(b"\n") + 1)
     with open(path, newline="") as f:
         reader = csv.DictReader(f)
         if reader.fieldnames not in (None, COLUMNS):

@@ -8,16 +8,17 @@ import pytest
 from src import plot_sweep, sweep
 
 REPO = Path(__file__).resolve().parent.parent
+SEED_OFFSET = {0: 0.0, 1: 0.01, 2: 0.05}  # uneven: mean 0.02, median 0.01
 
 
 def _write(path, seeds):
-    """Rows with loose = 0.1 * log2(window) + fps / 10 + seed / 100; tight = loose / 2."""
+    """Rows with loose = 0.1 * log2(window) + fps / 10 + SEED_OFFSET[seed]; tight = loose / 2."""
     with open(path, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(sweep.COLUMNS)
         for window_s, fps, seed in sweep.grid():
             if seed in seeds:
-                loose = 0.1 * np.log2(window_s) + fps / 10 + seed / 100
+                loose = 0.1 * np.log2(window_s) + fps / 10 + SEED_OFFSET[seed]
                 w.writerow([window_s, fps, seed, 0, loose, loose / 2, 4, 1.0])
 
 
@@ -37,8 +38,12 @@ def test_r21_two_panels_seed_mean_lines_and_min_max_bands(tmp_path):
         assert ax.get_xscale() == "log"
         assert list(ax.get_xticks()) == [4, 8, 16, 32, 64]
         np.testing.assert_allclose(lines[0].get_xdata(), [4, 8, 16, 32, 64])
-        expected = [scale * (0.1 * np.log2(w) + 0.2 + 0.01) for w in (4, 8, 16, 32, 64)]
-        np.testing.assert_allclose(lines[0].get_ydata(), expected)
+        base = [scale * (0.1 * np.log2(w) + 0.2) for w in (4, 8, 16, 32, 64)]
+        np.testing.assert_allclose(lines[0].get_ydata(), [b + scale * 0.02 for b in base])  # seed mean
+        verts = ax.collections[0].get_paths()[0].vertices  # 2 fps band
+        for w, b in zip((4, 8, 16, 32, 64), base):
+            ys = verts[np.isclose(verts[:, 0], w), 1]
+            assert np.isclose(ys.min(), b) and np.isclose(ys.max(), b + scale * 0.05)  # seed min, max
     assert [t.get_text() for t in loose_ax.get_legend().get_texts()] == ["2 fps", "1 fps", "0.5 fps", "0.25 fps"]
     plt.close(fig)
 

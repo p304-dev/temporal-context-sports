@@ -29,7 +29,7 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
 # Commands
 - Install: python -m venv .venv, then .venv/Scripts/python -m pip install -r requirements.txt
   (run everything below with .venv/Scripts/python on Windows)
-- Tests: python -m pytest tests -q   (about 200 s; the sweep smoke fixture is ~130 s)
+- Tests: python -m pytest tests -q   (about 240 s; the sweep smoke fixture is ~130 s)
 - Part A smoke, synthetic: python -m src.train --smoke   (~30 s CPU)
 - Download 3 real games: python -m src.download --data_dir data/SoccerNet --smoke
 - Part A smoke, real: python -m src.train --smoke --data_dir data/SoccerNet   (~45 s)
