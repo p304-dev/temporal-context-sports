@@ -109,8 +109,11 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
      one of the failures it was meant to fix. It now bridges gaps of up to 10 frames.
 15. Part B: the website blocked us.
    - S: Fetching many previews at once got HTTP 429, "too many requests".
-   - A: Requests now go one at a time and wait as long as the server asks.
-   - R: The full search finished without being blocked.
+   - A: Searches now go one at a time and wait as long as the server asks. That fixed the
+     search, but cutting clips straight from the web was blocked too, because each cut sends
+     many small requests. Now each video is downloaded once, spaced out, and cut locally.
+   - R: The full search finished. When the clip downloads were blocked, the script stopped after
+     three failures and rejected nothing, which is the behaviour added after the review (19).
 16. Part A: the same run gave slightly different scores.
    - S: Repeating one setting with the same seed on Colab's GPU gave a validation score of
      0.5483 once and 0.5425 the other time.

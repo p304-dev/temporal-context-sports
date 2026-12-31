@@ -8,10 +8,12 @@ python -m src.clips --smoke            # generated video, temp dir, no network
 """
 import argparse
 import csv
+import hashlib
 import html
 import json
 import random
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -90,7 +92,7 @@ def describe(page, sport):
     # P3: one uploader on one recording day is one event; without a date, use the title minus its numbering.
     event = f"{author} | {day[0] if day else re.sub(r'[\d()]+', '', Path(title).stem).strip()}"
     return {"id": page["pageid"], "sport": sport, "event": event, "title": title, "page_url": v.get("descriptionurl", ""),
-            "file_url": v.get("url", ""), "sha1": v.get("sha1", ""), "author": meta.get("Artist") or author,
+            "file_url": v.get("url", "").split("?")[0], "sha1": v.get("sha1", ""), "author": meta.get("Artist") or author,
             "uploader": author, "licence": meta.get("LicenseShortName", ""), "licence_url": meta.get("LicenseUrl", ""),
             "height": v.get("height") or 0, "duration": v.get("duration") or 0, "size": v.get("size") or 0,
             "year": int(year[0]) if year else None}
@@ -140,12 +142,37 @@ def run(args, timeout):
     return r.stdout
 
 
-def remote(src):
-    return ["-user_agent", UA] if str(src).startswith("http") else []
+def download(row, folder):
+    """One request per video, spaced out, waiting as long as the server asks. Checks the listed SHA-1."""
+    url = row["file_url"]
+    if not url.startswith("http"):
+        return Path(url)
+    dst = Path(folder) / (row["clip_id"].rsplit("_", 1)[0] + Path(url).suffix)
+    if dst.exists():
+        return dst
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_name(dst.name + ".part")
+    for _ in range(3):
+        time.sleep(10)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60) as r, \
+                    open(tmp, "wb") as f:
+                shutil.copyfileobj(r, f)
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+            time.sleep(int(e.headers.get("Retry-After") or 600))
+            continue
+        with open(tmp, "rb") as f:
+            if hashlib.file_digest(f, "sha1").hexdigest() != row["sha1"]:
+                raise OSError("the file is incomplete or no longer the listed version (SHA-1 differs)")
+        tmp.replace(dst)
+        return dst
+    raise OSError("still rate limited")
 
 
 def probe(src, entry, *args):
-    text = run(["ffprobe", "-v", "error", *remote(src), "-select_streams", "v:0", *args, "-show_entries", entry,
+    text = run(["ffprobe", "-v", "error", "-select_streams", "v:0", *args, "-show_entries", entry,
                 "-of", "csv=p=0", str(src)], 60).strip().strip(",")
     try:
         return float(text)
@@ -153,15 +180,22 @@ def probe(src, entry, *args):
         raise OSError(f"ffprobe gave no {entry}") from None
 
 
+def frames(path):
+    try:
+        return probe(path, "stream=nb_read_packets", "-count_packets")
+    except OSError:
+        return 0  # ffmpeg writes a clip without a video stream when it seeks past the last frame
+
+
 def cut(src, start, dst):
     """P6: exactly 125 frames at 25 fps, no audio, height at most 720. False if the source is too short for them."""
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_name(dst.stem + ".part.mp4")
     try:
-        run(["ffmpeg", "-v", "error", "-y", *remote(src), "-ss", str(start), "-i", str(src), "-an", "-vf",
+        run(["ffmpeg", "-v", "error", "-y", "-ss", str(start), "-i", str(src), "-an", "-vf",
              rf"fps={FPS},scale=-2:trunc(min(720\,ih)/2)*2", "-frames:v", str(FRAMES), "-c:v", "libx264",
              "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)], 240)
-        if probe(tmp, "stream=nb_read_packets", "-count_packets") != FRAMES:
+        if tmp.stat().st_size == 0 or frames(tmp) != FRAMES:
             return False
         tmp.replace(dst)
         return True
@@ -197,12 +231,13 @@ def cut_rows(rows, clip_dir, limit=None, save=lambda: None, log=print):
         if dst.exists() and r["start_s"] != "":
             continue
         try:
+            src = download(r, Path(clip_dir).parent / "sources")
             if r["start_s"] == "":
-                duration = probe(r["file_url"], "format=duration")
+                duration = probe(src, "format=duration")
                 s = start_time(r["clip_id"], duration) if duration >= MIN_DURATION else None
                 r["start_s"] = "" if s is None else s
                 save()  # before the clip exists, so no clip can lack its start time
-            ok = r["start_s"] != "" and cut(r["file_url"], r["start_s"], dst)
+            ok = r["start_s"] != "" and cut(src, r["start_s"], dst)
         except OSError as e:
             if isinstance(e, PermissionError):
                 raise  # a file is locked here, for example the CSV open in Excel

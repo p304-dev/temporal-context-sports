@@ -1,4 +1,7 @@
+import hashlib
+import io
 import subprocess
+import urllib.error
 
 import pytest
 
@@ -125,3 +128,21 @@ def test_p18_page_data_cannot_close_the_script_tag(tmp_path):
     (tmp_path / f"{rows[0]['clip_id']}.mp4").touch()
     assert clips.write_page(rows, tmp_path, tmp_path) == 1
     assert "</script>" not in (tmp_path / "screen.js").read_text(encoding="utf-8")
+
+
+def test_p6_download_waits_as_asked_and_checks_the_file(tmp_path, monkeypatch):
+    replies, slept = [429, b"video", b"changed"], []
+
+    def urlopen(req, timeout):
+        r = replies.pop(0)
+        if r == 429:
+            raise urllib.error.HTTPError(req.full_url, 429, "slow down", {"Retry-After": "600"}, None)
+        return io.BytesIO(r)
+    monkeypatch.setattr(clips.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(clips.time, "sleep", slept.append)
+    row = {"clip_id": "1_0", "file_url": "https://x/a.webm", "sha1": hashlib.sha1(b"video").hexdigest()}
+    assert clips.download(row, tmp_path).read_bytes() == b"video" and 600 in slept
+    assert clips.download({**row, "clip_id": "1_1"}, tmp_path).name == "1.webm"  # second window: no new request
+    with pytest.raises(OSError, match="SHA-1"):
+        clips.download({**row, "clip_id": "2_0"}, tmp_path)
+    assert not (tmp_path / "2.webm").exists()

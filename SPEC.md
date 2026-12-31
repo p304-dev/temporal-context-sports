@@ -197,7 +197,8 @@ fixed before labelling. There is no deadline; do not cut scope for time.
 - P5. If fewer than 30 pass, relax in this order and record it: 3 windows per file; 6 clips
   per uploader; height >= 480. Under 20, ask Pranav for self-filmed clips of consenting adults.
 - P6. Each window is cut to H.264 MP4, constant 25 fps, exactly 125 frames, no audio, height
-  at most 720. Media stays under data/partB/ (gitignored).
+  at most 720. Each source file is downloaded once, one at a time, waiting as long as the server
+  asks, and checked against its listed SHA-1; cutting reads the local copy. Media stays under data/partB/ (gitignored).
 - P7. results/partB_clips.csv is committed with every candidate: clip_id, order, sport,
   event, title, page_url, file_url, sha1, author, licence, licence_url, start_s, decision,
   reason. `python -m src.clips --cut` rebuilds the clips from it.
