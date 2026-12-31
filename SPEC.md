@@ -190,7 +190,9 @@ fixed before labelling. There is no deadline; do not cut scope for time.
 - P4. Pranav accepts or rejects candidates in that order until 30 are accepted. Reject
   reasons: `no_play` (interview, crowd, stadium, animation), `archive` (historical film),
   `minor` (school or youth, or athletes look under 18), `cut` (an edit inside the window),
-  `small` (no athlete at least 1/6 of the frame height). "Too hard" and "too easy" are not
+  `small` (no athlete at least 1/6 of the frame height). Training and warm-ups count as play
+  if athletes are moving; a huddle or people only standing is `no_play`. Titles that name a
+  youth team in any language (U18, "kadetinje", "mladi") are `minor`. "Too hard" and "too easy" are not
   reasons. The script itself rejects files that turn out to break P2 or P6 (`filter`), and the
   page skips clips over a P3 cap (`skip`). A failed download is retried, never rejected.
   Screening is committed before any pose model runs on a candidate.

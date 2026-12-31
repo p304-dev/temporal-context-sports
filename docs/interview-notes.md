@@ -114,6 +114,7 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
      many small requests. Now each video is downloaded once, spaced out, and cut locally.
    - R: The full search finished. When the clip downloads were blocked, the script stopped after
      three failures and rejected nothing, which is the behaviour added after the review (19).
+     After the change, a second run got all 60 videos in 67 minutes: 57 clips, 3 too short.
 16. Part A: the same run gave slightly different scores.
    - S: Repeating one setting with the same seed on Colab's GPU gave a validation score of
      0.5483 once and 0.5425 the other time.
@@ -136,9 +137,16 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
      listed 14 problems. The worst: opening the page while its data file was missing erased
      every choice, and a dropped internet connection rejected good clips for good.
    - A: Claude fixed the ones that could lose choices or bias which clips are used, raised the
-     tests to 17, and clicked through the page in a real browser with made-up clips.
+     tests to 18, and clicked through the page in a real browser with made-up clips.
    - R: Saved choices survived the missing file, double-clicks and a second open tab. A few
-     smaller points were left, such as detecting a video replaced online after we list it.
+     smaller points were left, such as relaxing the clip rules by script if too few clips pass.
+20. Part B: the rules for choosing clips had gaps.
+   - S: Claude looked at one still from each of the 57 real clips before Pranav started. Some showed
+     warm-ups or team huddles, which the rules did not cover. Some youth matches were
+     marked as youth only in Slovenian ("kadetinje", "mladi").
+   - A: Claude wrote both cases into the spec and onto the page before any clip was chosen, so
+     the rule could not be bent to fit a clip.
+   - R: Every clip is judged by the same written rule.
 
 ## Behavioral questions mapped to the stories
 - Ambiguous requirements: the interview that produced the numbered spec.
