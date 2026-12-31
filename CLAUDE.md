@@ -85,8 +85,15 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
   (Pranav, Dec 18). Estimated sweep ~7.5 h; 2 fps long-window runs ~13-21 min.
   Inference window copies scale with window_s * fps^2; if Colab time runs out,
   build windows on the GPU in train.predict_half.
-- State of Part A (Dec 19): sweep running. 2 fps: 14 of 15 cells in the Drive CSV
-  (64 s / seed 2 lost to a disconnect). Next: FPS=2 to finish it, then 1, 0.5, 0.25.
+- State of Part A (Dec 30): sweep finished, 60 of 60 cells. results/sweep.csv is a copy of
+  the Drive CSV; figures/partA_sweep.png comes from `python -m src.plot_sweep`.
+  Test average-mAP, mean of 3 seeds: loose peaks at 32 s / 1 fps (0.571; 2 fps 0.563),
+  tight at 16 s / 1 fps (0.330; 8 s / 2 fps 0.325). 1 fps matches or beats 2 fps from
+  16 s up. Loose drops from 32 s to 64 s at every fps.
+- src.train falls back to CPU without a warning when Colab gives no GPU. The last 21 cells
+  (6 at 0.5 fps, all of 0.25 fps) probably ran that way: 64 s / 0.5 fps took 39 min, not 7.
+  Scores match the other seeds, but do not compare train_seconds across cells.
+- Next: Part B.
 - SoccerNet `evaluate(dataset=None)` treats every folder under `SoccerNet_path`
   that holds any .json file as a game. So the labels root must hold only
   Labels-v2.json files, predictions go in a separate folder, and
