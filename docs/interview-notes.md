@@ -149,6 +149,11 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
      the rule could not be bent to fit a clip.
    - R: Every clip is judged by the same written rule.
 
+## The public README
+- Pranav asked for it once Part A was finished. It leads with the figure because the plot is the result.
+- It states the limits next to the findings: the best setting was read off the test scores, and
+  there are only 3 seeds. It also says that an AI agent wrote the code, to match these notes.
+
 ## Behavioral questions mapped to the stories
 - Ambiguous requirements: the interview that produced the numbered spec.
 - A trade-off under limits: subsampling 2 fps features (decisions), 8 passes (9).

@@ -103,6 +103,8 @@ SPEC.md is the source of truth for both; change it first if a decision changes.
 - State of Part B (Dec 30): plan approved by Pranav (YOLO26s-pose under AGPL-3.0, Wikimedia
   Commons clips, raw versus temporal). Order: model speed check, src/clips.py and the
   screening page, then Pranav screens, labels pass 1, poses run, Pranav labels pass 2.
+  Done: speed check, clip step, 116 clips cut. Next: Pranav screens in viewer/index.html.
+- README.md is the public front page: update its findings and Part B status when they change.
 - Pranav is new to these tools: explain at the design level and walk through each labelling step.
 - Wikimedia returns HTTP 429 to parallel or fast requests: go one at a time, honour Retry-After.
 - SoccerNet `evaluate(dataset=None)` treats every folder under `SoccerNet_path`
