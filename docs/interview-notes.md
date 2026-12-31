@@ -26,6 +26,12 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
   between cells. Otherwise you'd be measuring tuning effort, not context.
 - Official evaluator only, no custom mAP. Numbers stay comparable and nothing is graded by our
   own code.
+- Each of the 60 runs starts in a fresh process. One run's memory use or crash cannot affect
+  the next, and any single run can be repeated alone.
+- Pranav chose to download the 11 GB of features again in each Colab session. Google Drive
+  holds only logs and results. The cost is 2-4 minutes per session.
+- Events marked "not shown" on camera still count as real events in training, because the
+  official score counts them too. The model is trained on what it is graded on.
 - Spec written as numbered, testable requirements (R1–R26, edge cases E1–E12). A reviewer
   agent can then check the code against it line by line.
 
@@ -105,12 +111,30 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
    - S: Fetching many previews at once got HTTP 429, "too many requests".
    - A: Requests now go one at a time and wait as long as the server asks.
    - R: The full search finished without being blocked.
+16. Part A: the same run gave slightly different scores.
+   - S: Repeating one setting with the same seed on Colab's GPU gave a validation score of
+     0.5483 once and 0.5425 the other time.
+   - A: We checked that CPU runs repeat exactly, so the difference comes from the GPU, not from
+     a bug in how randomness is set. We wrote the limit down instead of claiming exact repeats.
+   - R: Every setting is run 3 times, and the plot shows the spread.
+17. Part A: the crash protection had its own crash risk.
+   - S: After a crash, the sweep cleaned up a half-written last row by rewriting the whole
+     results file. The review step pointed out that a second crash during that rewrite could
+     lose every finished run.
+   - A: It now cuts off only the broken last row and never rewrites the rest.
+   - R: Results survived several real disconnects (11).
+18. Part A: a memory estimate that was too low.
+   - S: After the memory fix (8) we expected a peak of about 7-8 GB.
+   - A: We logged the real peak in every run instead of trusting the estimate.
+   - R: It measured up to 11.35 GB. That fits in 12.7, with less room than planned. The figure
+     includes file pages the system can release, so it overstates the real need.
 
 ## Behavioral questions mapped to the stories
 - Ambiguous requirements: the interview that produced the numbered spec.
 - A trade-off under limits: subsampling 2 fps features (decisions), 8 passes (9).
 - A bug caught before it shipped: asymmetric window (1), label binning (2), event grouping (14).
-- A failure or mistake: even-window draft (1), wrong time estimate and silent CPU (12).
+- A failure or mistake: even-window draft (1), wrong time estimate and silent CPU (12), low memory
+  estimate (18).
 - Something went wrong outside your control: disconnects (11), overwritten notebook (10).
 - You pushed back or asked for a second look: the clip source (13).
 - Limited resources: memory (8), free GPU time (9, 11).
@@ -134,6 +158,8 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
   set, and the two setups were not matched.
 - "Weakest part?" One sport, one small model, at most 2 fps, and the 4 s / 0.25 fps cell sees
   a single frame, so it has no context.
+- "Are your results reproducible?" On a CPU, exactly. On a GPU, closely but not exactly (16),
+  which is one reason for 3 repeats.
 - "Why label by hand in Part B?" A model cannot grade itself. Its confidence says how sure it
   is, not whether it is right. Conditions are labelled before the skeletons are shown, so
   the model's mistakes cannot influence them.
