@@ -4,3 +4,5 @@ pytest
 SoccerNet==0.2.0
 # Unpinned: Colab ships its own torch build.
 torch
+# Part B pose model (AGPL-3.0, see LICENSE).
+ultralytics==8.4.268
