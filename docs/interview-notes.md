@@ -185,8 +185,8 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
 - "You say 1 fps matched 2 fps. Is it better?" No. 57.1 against 56.3 is too close to call with 3
   seeds. The point is that half the frames did about as well. At 4 s and 8 s, 2 fps was better.
 - "How did you know 8 epochs were enough?" One 20-epoch test run (16 s, 2 fps) peaked at epoch 4.
-  In the sweep, 1 of 60 runs were still best at the last epoch, so some settings might gain a
-  little from longer training. We did not test that.
+  In the sweep, only 1 of 60 runs was still best at the last epoch, so longer training might gain a
+  little at most. We did not test that.
 - "Are your results reproducible?" On a CPU, exactly. On a GPU, closely but not exactly (16),
   which is one reason for 3 repeats.
 - "Why label by hand in Part B?" A model cannot grade itself. Its confidence says how sure it
