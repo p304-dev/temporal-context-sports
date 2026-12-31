@@ -179,6 +179,14 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
   set, and the two setups were not matched.
 - "Weakest part?" One sport, one small model, at most 2 fps, and the 4 s / 0.25 fps cell sees
   a single frame, so it has no context.
+- "Your resume says 40.5% to 57.1%. Percent of what?" Loose average-mAP on the 100 test matches at
+  1 fps, mean of 3 seeds, going from a 4 s to a 32 s window. It is a score for finding and ranking
+  events, not the share of guesses that were right. It is a gain of 16.6 points.
+- "You say 1 fps matched 2 fps. Is it better?" No. 57.1 against 56.3 is too close to call with 3
+  seeds. The point is that half the frames did about as well. At 4 s and 8 s, 2 fps was better.
+- "How did you know 8 epochs were enough?" One 20-epoch test run (16 s, 2 fps) peaked at epoch 4.
+  In the sweep, 1 of 60 runs were still best at the last epoch, so some settings might gain a
+  little from longer training. We did not test that.
 - "Are your results reproducible?" On a CPU, exactly. On a GPU, closely but not exactly (16),
   which is one reason for 3 repeats.
 - "Why label by hand in Part B?" A model cannot grade itself. Its confidence says how sure it
