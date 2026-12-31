@@ -115,6 +115,7 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
    - R: The full search finished. When the clip downloads were blocked, the script stopped after
      three failures and rejected nothing, which is the behaviour added after the review (19).
      After the change, a second run got all 60 videos in 67 minutes: 57 clips, 3 too short.
+     The next batch also had no failed downloads: 116 clips were then ready to screen.
 16. Part A: the same run gave slightly different scores.
    - S: Repeating one setting with the same seed on Colab's GPU gave a validation score of
      0.5483 once and 0.5425 the other time.
