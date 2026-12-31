@@ -128,6 +128,14 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
    - A: We logged the real peak in every run instead of trusting the estimate.
    - R: It measured up to 11.35 GB. That fits in 12.7, with less room than planned. The figure
      includes file pages the system can release, so it overstates the real need.
+19. Part B: passing tests did not mean the page was safe.
+   - S: The page for choosing clips and its script passed all 8 tests. The reviewer agent then
+     listed 14 problems. The worst: opening the page while its data file was missing erased
+     every choice, and a dropped internet connection rejected good clips for good.
+   - A: Claude fixed the ones that could lose choices or bias which clips are used, raised the
+     tests to 17, and clicked through the page in a real browser with made-up clips.
+   - R: Saved choices survived the missing file, double-clicks and a second open tab. A few
+     smaller points were left, such as detecting a video replaced online after we list it.
 
 ## Behavioral questions mapped to the stories
 - Ambiguous requirements: the interview that produced the numbered spec.
@@ -138,6 +146,7 @@ small model, a 5×4 grid with 3 seeds, scored by the official SoccerNet metric.
 - Something went wrong outside your control: disconnects (11), overwritten notebook (10).
 - You pushed back or asked for a second look: the clip source (13).
 - Limited resources: memory (8), free GPU time (9, 11).
+- A time review caught what tests missed: crash cleanup (17), the clip page (19).
 - How you ensure quality: tests first, the round-trip test (4), the reviewer agent, human labels.
 
 ## Resume grilling: likely questions and honest answers

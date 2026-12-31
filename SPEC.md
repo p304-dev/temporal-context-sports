@@ -180,17 +180,22 @@ fixed before labelling. There is no deadline; do not cut scope for time.
   and in their direct subcategories. Requests are sequential, honour Retry-After, and send
   a generic User-Agent with no personal or project details.
 - P2. Automatic filter: height >= 720, duration >= 8 s, size <= 300 MB, licence CC0, public
-  domain, CC BY or CC BY-SA. ffprobe duration overrides Commons metadata.
+  domain, CC BY or CC BY-SA, and recording year, if given, >= 1980. ffprobe duration
+  overrides Commons metadata.
 - P3. Order: sort by page ID, shuffle within each sport with seed 0, then take sports in
-  turn. Each file offers up to 2 non-overlapping 5 s windows drawn from the same RNG. At most
-  4 accepted clips per author and 3 per event (one match or meet).
+  turn. Each file offers up to 2 non-overlapping 5 s windows, seeded by clip ID. At most 8
+  candidates per uploader are offered. At most 4 accepted clips per uploader and 3 per event.
+  An event is one uploader on one recording day, or without a date one title minus its
+  numbering; it is checked by hand before labelling.
 - P4. Pranav accepts or rejects candidates in that order until 30 are accepted. Reject
   reasons: `no_play` (interview, crowd, stadium, animation), `archive` (historical film),
   `minor` (school or youth, or athletes look under 18), `cut` (an edit inside the window),
   `small` (no athlete at least 1/6 of the frame height). "Too hard" and "too easy" are not
-  reasons. Screening is committed before any pose model runs on a candidate.
+  reasons. The script itself rejects files that turn out to break P2 or P6 (`filter`), and the
+  page skips clips over a P3 cap (`skip`). A failed download is retried, never rejected.
+  Screening is committed before any pose model runs on a candidate.
 - P5. If fewer than 30 pass, relax in this order and record it: 3 windows per file; 6 clips
-  per author; height >= 480. Under 20, ask Pranav for self-filmed clips of consenting adults.
+  per uploader; height >= 480. Under 20, ask Pranav for self-filmed clips of consenting adults.
 - P6. Each window is cut to H.264 MP4, constant 25 fps, exactly 125 frames, no audio, height
   at most 720. Media stays under data/partB/ (gitignored).
 - P7. results/partB_clips.csv is committed with every candidate: clip_id, order, sport,

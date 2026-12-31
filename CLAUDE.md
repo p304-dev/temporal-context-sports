@@ -49,7 +49,9 @@ SPEC.md is the source of truth for both; change it first if a decision changes.
   cell 4, run all; one fps per session. CSV, logs and a preview figure land in Drive
   at MyDrive/temporal-context-sports/. Colab clones origin, so push before a run
   (ask Pranav first). Repo is public: no token needed.
-(Fill in the viewer commands once they exist.)
+- Part B clips: python -m src.clips --cut 60 (cuts candidates, fills the page), then open
+  viewer/index.html, then python -m src.clips --merge <exported csv>. Smoke: --smoke (~5 s).
+  results/partB_clips.csv holds the frozen candidate order: never refetch once screening starts.
 
 # Gotchas
 - SoccerNet features and any raw video stay out of git (data/ is gitignored).
