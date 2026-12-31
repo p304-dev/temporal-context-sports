@@ -163,3 +163,106 @@ Due Dec 24, 2026.
 ## Left to the builder
 File and module names under `src/`, layer widths, optimizer and learning rate, max epochs,
 batch size, how often valid is scored, synthetic-data details beyond R22.
+
+# SPEC: Part B, pose failures on short sports clips
+
+## Purpose
+How often does an existing pose model fail on a prominent athlete under occlusion, motion
+blur or a fast camera pan, and does a little temporal context applied after the model
+reduce those failures? No training, and no tuning on the labels: every threshold below is
+fixed before labelling. There is no deadline; do not cut scope for time.
+
+## Requirements
+
+### Clips (src/clips.py)
+- P1. Candidates are video files in the Wikimedia Commons categories "Videos of X" for
+  association football, basketball, volleyball, ice hockey, tennis, athletics, handball,
+  and in their direct subcategories. Requests are sequential, honour Retry-After, and send
+  a generic User-Agent with no personal or project details.
+- P2. Automatic filter: height >= 720, duration >= 8 s, size <= 300 MB, licence CC0, public
+  domain, CC BY or CC BY-SA. ffprobe duration overrides Commons metadata.
+- P3. Order: sort by page ID, shuffle within each sport with seed 0, then take sports in
+  turn. Each file offers up to 2 non-overlapping 5 s windows drawn from the same RNG. At most
+  4 accepted clips per author and 3 per event (one match or meet).
+- P4. Pranav accepts or rejects candidates in that order until 30 are accepted. Reject
+  reasons: `no_play` (interview, crowd, stadium, animation), `archive` (historical film),
+  `minor` (school or youth, or athletes look under 18), `cut` (an edit inside the window),
+  `small` (no athlete at least 1/6 of the frame height). "Too hard" and "too easy" are not
+  reasons. Screening is committed before any pose model runs on a candidate.
+- P5. If fewer than 30 pass, relax in this order and record it: 3 windows per file; 6 clips
+  per author; height >= 480. Under 20, ask Pranav for self-filmed clips of consenting adults.
+- P6. Each window is cut to H.264 MP4, constant 25 fps, exactly 125 frames, no audio, height
+  at most 720. Media stays under data/partB/ (gitignored).
+- P7. results/partB_clips.csv is committed with every candidate: clip_id, order, sport,
+  event, title, page_url, file_url, sha1, author, licence, licence_url, start_s, decision,
+  reason. `python -m src.clips --cut` rebuilds the clips from it.
+
+### Poses (src/pose.py, src/smooth.py)
+- P8. YOLO26s-pose runs on every frame independently, with no tracker. All people and all 17
+  COCO keypoints with scores are saved to data/partB/poses/raw/<clip_id>.json. Reruns skip
+  finished clips; files are written under a temp name, then renamed.
+- P9. The temporal version uses only the P8 file. People are linked between frames by greedy
+  box IoU >= 0.3. A track survives up to 10 frames without a detection and is re-linked by
+  the same IoU test against its last box. Each joint is the median over a centred 5-frame
+  window, using joints with score >= 0.3. Gaps of at most 10 frames, in one joint or in the
+  whole person, are filled by linear interpolation; a filled joint gets the lower score of
+  its two neighbours, so P10 draws it. Nothing is extrapolated past the ends of a track.
+- P10. Both versions draw a joint only if its score is >= 0.3.
+
+### Labels (all human, by Pranav, in the browser page)
+- P11. The unit is one target athlete at one judged frame. Judged frames are 20, 62 and 104,
+  so 30 clips give 90 units. The target is the athlete in play who is tallest on screen at
+  frame 20 (tie: leftmost), followed at 62 and 104. Pranav clicks the target on the raw
+  frame, so athletes the model misses still count.
+- P12. Pass 1 shows raw video only, never a skeleton, and loops the 1 s around the judged
+  frame. Conditions, any number per unit:
+  `occlusion`: another person or object hides at least one of the target's 12 body joints
+  (shoulders, elbows, wrists, hips, knees, ankles); self-occlusion does not count.
+  `blur`: smearing makes at least one of those joints impossible to place within the width
+  of the limb. `pan`: a fixed background point moves at least a quarter of the frame width
+  within that 1 s. `unusable`: no part of the target is visible.
+  Export: results/partB_conditions.csv, committed before pass 2, which refuses to run
+  without a complete, valid file.
+- P12a. After pass 1 and before any pose result is seen, if a condition covers fewer than 5
+  events, more clips are added in the P3 order, up to 40 in total. Never after pass 2 starts.
+- P13. Pass 2 shows the judged frame with the target marked and every skeleton drawn, plus a
+  key to hide them. One version per screen, seeded random order, version name hidden.
+  Failure if `missing` (no skeleton on the target), `wrong_person` (the skeleton mixes the
+  target with someone else) or `joints` (at least 2 of the 12 joints Pranav can see are
+  absent or more than half a head-height off). Hidden joints are not judged. 20 random
+  screens repeat at the end to measure self-agreement. Export: results/partB_failures.csv.
+- P13a. Three practice clips, excluded from the study, go through both passes first.
+  Definitions may be clarified there, then are frozen.
+- P14. Model confidence is never used as a label. Nothing automatic is reported as a
+  condition or a failure.
+
+### Rates and figure (src/plot_partb.py)
+- P15. Rate = failed units / usable units with that condition, for raw and temporal. Rows:
+  all, no condition, occlusion, blur, pan. Overlapping conditions count in each row.
+  `unusable` units leave every denominator and are counted. Repeats measure agreement only.
+- P16. 95% percentile bootstrap, 10,000 resamples, seed 0, resampling events, because clips
+  of one match are correlated. Under 5 events, or a rate of exactly 0% or 100%: hollow
+  marker, no interval. Each row shows failed/usable and its number of events. The paired
+  temporal minus raw difference for "all" uses the same resamples.
+- P17. Outputs: results/partB_rates.csv and figures/partB_failures.png (dot plot in the Part A
+  style). Text says "associated with", not "caused by". Smoother motion is not reported as
+  better accuracy.
+
+### Viewer (viewer/index.html, src/build_viewer.py)
+- P18. One static page, plain HTML and JavaScript, no server, opened by double-click. Data
+  comes from generated .js files under data/partB/viewer/. Modes: screening, pass 1, pass 2,
+  and viewer (video beside its synced skeleton, raw/temporal toggle, labels, credits).
+  Progress is kept in localStorage and exported as CSV. Commons text is shown with
+  textContent. Missing clips show the command that rebuilds them.
+
+### Smoke and tests
+- P19. Every script has --smoke: CPU, about 2 minutes at most, writing only to a temp dir.
+- P20. Tests need no network and no weights. They cover ordering and caps, bad metadata
+  durations, 125-frame cuts, frames with nobody in them, P9 (spike removed, 10-frame joint and
+  whole-person gaps filled, 11-frame gaps not, no extrapolation, two people not merged), P15
+  and P16 denominators and event resampling, and errors on incomplete or duplicate labels.
+
+## Limitations to report
+One labeller; about 90 units, so wide intervals; the tallest athlete is the easy case; Commons
+clips are not a random sample of sports video; 0.2 s smoothing is a different kind of temporal
+context from Part A's 4-64 s windows.

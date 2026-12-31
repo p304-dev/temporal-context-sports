@@ -3,14 +3,15 @@ Study what temporal context buys in sports video. One repo, two parts:
 - Part A (Dec 18-24): train a small temporal action-spotting model on
   SoccerNet's pre-extracted features and labels. Sweep context window size
   x frame rate. Output: one plot of accuracy across the sweep.
-- Part B (Dec 26-Jan 1): run an existing pose/motion model on ~30 short
+- Part B (no deadline): run an existing pose/motion model on ~30 short
   sports clips. Label failures (occlusion, motion blur, fast camera pans),
   report failure rates, and build a browser viewer showing each clip next
   to its recovered skeleton.
 Ships: two figures, the viewer demo, a one-page write-up, a 2-min video.
 
 Part A spec: SPEC.md (requirements R1-R26 plus R19a, edge cases E1-E12, plus R1a).
-It is the source of truth for Part A; change SPEC.md first if a decision changes.
+Part B spec: same file, requirements P1-P20.
+SPEC.md is the source of truth for both; change it first if a decision changes.
 
 # Rules
 - Part B uses existing models only. No training.
@@ -93,7 +94,11 @@ It is the source of truth for Part A; change SPEC.md first if a decision changes
 - src.train falls back to CPU without a warning when Colab gives no GPU. The last 21 cells
   (6 at 0.5 fps, all of 0.25 fps) probably ran that way: 64 s / 0.5 fps took 39 min, not 7.
   Scores match the other seeds, but do not compare train_seconds across cells.
-- Next: Part B.
+- State of Part B (Dec 30): plan approved by Pranav (YOLO26s-pose under AGPL-3.0, Wikimedia
+  Commons clips, raw versus temporal). Order: model speed check, src/clips.py and the
+  screening page, then Pranav screens, labels pass 1, poses run, Pranav labels pass 2.
+- Pranav is new to these tools: explain at the design level and walk through each labelling step.
+- Wikimedia returns HTTP 429 to parallel or fast requests: go one at a time, honour Retry-After.
 - SoccerNet `evaluate(dataset=None)` treats every folder under `SoccerNet_path`
   that holds any .json file as a game. So the labels root must hold only
   Labels-v2.json files, predictions go in a separate folder, and
